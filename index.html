@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Asistente para crear una Acción de Tutela</title>
+<style>
+  :root{
+    --bg:#0f172a;
+    --panel:#111827;
+    --bubble-bot:#1e293b;
+    --bubble-user:#2563eb;
+    --accent:#38bdf8;
+    --text:#e2e8f0;
+    --muted:#94a3b8;
+    --border:#1f2937;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: linear-gradient(135deg,#0f172a,#1e293b);
+    color:var(--text);
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    padding:20px;
+  }
+  .app{
+    width:100%;
+    max-width:760px;
+    display:flex;
+    flex-direction:column;
+    height:95vh;
+    background:var(--panel);
+    border-radius:16px;
+    overflow:hidden;
+    box-shadow:0 20px 60px rgba(0,0,0,0.5);
+    border:1px solid var(--border);
+  }
+  header{
+    padding:18px 22px;
+    background:linear-gradient(90deg,#1d4ed8,#0ea5e9);
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+  header h1{
+    font-size:18px;
+    margin:0;
+    font-weight:600;
+  }
+  header p{
+    margin:2px 0 0;
+    font-size:12px;
+    color:#e0f2fe;
+  }
+  .progress-wrap{
+    padding:10px 22px;
+    background:var(--bg);
+    border-bottom:1px solid var(--border);
+  }
+  .progress-bar{
+    height:6px;
+    background:#1e293b;
+    border-radius:4px;
+    overflow:hidden;
+  }
+  .progress-fill{
+    height:100%;
+    background:linear-gradient(90deg,#38bdf8,#22c55e);
+    width:0%;
+    transition:width .4s ease;
+  }
+  .progress-label{
+    font-size:11px;
+    color:var(--muted);
+    margin-top:6px;
+  }
+  #chat{
+    flex:1;
+    overflow-y:auto;
+    padding:20px;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    background:radial-gradient(circle at top, #1e293b 0%, #0f172a 80%);
+  }
+  .msg{
+    max-width:80%;
+    padding:12px 14px;
+    border-radius:14px;
+    font-size:14px;
+    line-height:1.45;
+    white-space:pre-wrap;
+    animation: fadeIn .25s ease;
+  }
+  @keyframes fadeIn{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);}}
+  .bot{
+    background:var(--bubble-bot);
+    align-self:flex-start;
+    border:1px solid var(--border);
+    border-bottom-left-radius:4px;
+  }
+  .user{
+    background:var(--bubble-user);
+    align-self:flex-end;
+    color:white;
+    border-bottom-right-radius:4px;
+  }
+  .bot strong{color:var(--accent);}
+  #inputBar{
+    border-top:1px solid var(--border);
+    background:var(--panel);
+    padding:14px 16px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+  .input-row{display:flex; gap:10px;}
+  #userInput{
+    flex:1;
+    padding:12px 14px;
+    border-radius:10px;
+    border:1px solid var(--border);
+    background:#0b1220;
+    color:var(--text);
+    font-size:14px;
+    resize:none;
+    min-height:44px;
+    font-family:inherit;
+  }
+  #userInput:focus{outline:2px solid var(--accent);}
+  button{
+    border:none;
+    border-radius:10px;
+    padding:0 18px;
+    background:var(--accent);
+    color:#0f172a;
+    font-weight:600;
+    cursor:pointer;
+    font-size:14px;
+    transition:transform .1s ease, background .2s;
+  }
+  button:hover{background:#7dd3fc;}
+  button:active{transform:scale(.97);}
+  button:disabled{opacity:.4; cursor:not-allowed;}
+  .options{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+  .option-btn{
+    background:#1e293b;
+    color:var(--text);
+    border:1px solid #334155;
+    padding:8px 14px;
+    border-radius:20px;
+    font-size:13px;
+    cursor:pointer;
+  }
+  .option-btn:hover{border-color:var(--accent); color:var(--accent);}
+  .hint{
+    font-size:11px;
+    color:var(--muted);
+  }
+  #downloadArea{
+    display:none;
+    padding:16px;
+    background:#0b1220;
+    border-top:1px solid var(--border);
+  }
+  #downloadArea.show{display:block;}
+  #docPreview{
+    background:white;
+    color:#111;
+    padding:24px;
+    border-radius:8px;
+    font-family:'Times New Roman', Times, serif;
+    font-size:13px;
+    line-height:1.6;
+    white-space:pre-wrap;
+    max-height:320px;
+    overflow-y:auto;
+    border:1px solid #cbd5e1;
+  }
+  .actions-row{
+    display:flex;
+    gap:10px;
+    margin-top:12px;
+    flex-wrap:wrap;
+  }
+  .actions-row button{padding:10px 16px;}
+  .secondary{
+    background:transparent;
+    color:var(--accent);
+    border:1px solid var(--accent);
+  }
+  .secondary:hover{background:rgba(56,189,248,0.1);}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1>🧑‍⚖️ Asistente de Acción de Tutela</h1>
+      <p>Te ayudo a redactar tu tutela paso a paso, sin tecnicismos.</p>
+    </div>
+  </header>
+
+  <div class="progress-wrap">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-label" id="progressLabel">Pregunta 0 de 0</div>
+  </div>
+
+  <div id="chat"></div>
+
+  <div id="inputBar">
+    <div class="options" id="optionsRow"></div>
+    <div class="input-row">
+      <textarea id="userInput" placeholder="Escribe tu respuesta aquí..." rows="1"></textarea>
+      <button id="sendBtn">Enviar</button>
+    </div>
+    <div class="hint" id="hintText"></div>
+  </div>
+
+  <div id="downloadArea">
+    <div id="docPreview"></div>
+    <div class="actions-row">
+      <button id="downloadBtn">⬇️ Descargar tutela (.txt)</button>
+      <button class="secondary" id="restartBtn">🔄 Crear otra tutela</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   FLUJO DE PREGUNTAS
+   Cada pregunta tiene: id, texto (puede usar {{var}} para
+   referenciar respuestas previas), tipo (text/options/textarea),
+   opciones (si aplica), y una condición opcional "showIf" que
+   recibe el objeto de respuestas y decide si se muestra.
+   ============================================================ */
+
+const questions = [
+  {
+    id: "nombre_completo",
+    text: "Para empezar, ¿cuál es tu **nombre completo**? (la persona que presenta la tutela, llamada 'accionante')",
+    type: "text",
+    hint: "Ejemplo: María Fernanda Gómez Pérez"
+  },
+  {
+    id: "tipo_documento",
+    text: "¿Con qué **tipo de documento de identidad** te identificas?",
+    type: "options",
+    options: ["Cédula de ciudadanía", "Cédula de extranjería", "Tarjeta de identidad", "Pasaporte"]
+  },
+  {
+    id: "numero_documento",
+    text: "¿Cuál es el **número** de tu documento de identidad?",
+    type: "text",
+    hint: "Solo números, sin puntos ni espacios."
+  },
+  {
+    id: "ciudad_residencia",
+    text: "¿En qué **ciudad o municipio** vives actualmente? (esto determina el juzgado donde se presentará la tutela)",
+    type: "text"
+  },
+  {
+    id: "direccion_notificacion",
+    text: "¿A qué **dirección física, correo electrónico o número de WhatsApp/celular** quieres que te notifiquen la respuesta del juez?",
+    type: "text",
+    hint: "Puedes dar más de un dato, por ejemplo dirección y correo."
+  },
+  {
+    id: "actua_propio_nombre",
+    text: "¿Estás presentando la tutela **en tu propio nombre** o estás actuando **en representación de otra persona** (por ejemplo, un hijo menor de edad, un familiar mayor, una persona con discapacidad, etc.)?",
+    type: "options",
+    options: ["En mi propio nombre", "En representación de otra persona"]
+  },
+  {
+    id: "nombre_representado",
+    text: "¿Cuál es el **nombre completo** de la persona a quien representas?",
+    type: "text",
+    showIf: a => a.actua_propio_nombre === "En representación de otra persona"
+  },
+  {
+    id: "calidad_representante",
+    text: "¿Cuál es tu **relación o calidad** frente a esa persona? (por ejemplo: madre, padre, tutor legal, apoderado, agente oficioso)",
+    type: "text",
+    showIf: a => a.actua_propio_nombre === "En representación de otra persona"
+  },
+  {
+    id: "entidad_accionada",
+    text: "Ahora hablemos de la **entidad o persona contra la que presentas la tutela** (llamada 'accionado'). ¿Cuál es su nombre? Puede ser una entidad pública (EPS, alcaldía, colegio, ministerio, etc.) o un particular.",
+    type: "text",
+    hint: "Si no conoces el nombre exacto, escribe el que mejor la identifique (por ejemplo: 'Nueva EPS, sede Bogotá')."
+  },
+  {
+    id: "derecho_vulnerado",
+    text: "¿Cuál de estos **derechos fundamentales** consideras que te están vulnerando o amenazando? Puedes elegir el que más se acerque; si ninguno aplica, escribe el tuyo.",
+    type: "options",
+    options: ["Salud", "Vida", "Igualdad", "Petición (no responden tu solicitud)", "Educación", "Trabajo", "Debido proceso", "Mínimo vital", "Otro (escribir)"]
+  },
+  {
+    id: "derecho_otro",
+    text: "Cuéntame, ¿cuál es el derecho fundamental que consideras vulnerado?",
+    type: "text",
+    showIf: a => a.derecho_vulnerado === "Otro (escribir)"
+  },
+  {
+    id: "hechos",
+    text: "Ahora cuéntame **qué pasó**, con tus propias palabras. Intenta incluir: qué pediste o qué situación viviste, cuándo ocurrió, y qué respuesta (o silencio) recibiste de la entidad. No te preocupes por el lenguaje jurídico, yo lo organizaré.",
+    type: "textarea",
+    hint: "Mientras más detalles (fechas, nombres, números de radicado), mejor quedará tu tutela."
+  },
+  {
+    id: "respuesta_entidad",
+    text: "¿La entidad **respondió** tu solicitud o reclamo? Si sí, ¿qué te respondieron? Si no ha respondido, dime desde cuándo está pendiente.",
+    type: "textarea"
+  },
+  {
+    id: "afectacion_personal",
+    text: "¿Cómo te está **afectando** esta situación en tu vida diaria, tu salud, tu trabajo o tu familia? Esto ayuda a mostrarle al juez la urgencia del caso.",
+    type: "textarea"
+  },
+  {
+    id: "pretension",
+    text: "Por último, ¿qué es exactamente lo que le pides al juez que **ordene** hacer a la entidad? (esto se llama la 'pretensión'). Puede ser, por ejemplo: que autoricen un medicamento, que respondan tu petición, que te reintegren a tu trabajo, etc.",
+    type: "textarea"
+  },
+  {
+    id: "medidas_provisionales",
+    text: "¿Consideras que necesitas que el juez tome una **medida urgente mientras decide el caso** (por ejemplo, que ordenen entregar un medicamento de inmediato para no poner en riesgo tu vida)?",
+    type: "options",
+    options: ["Sí", "No", "No estoy seguro/a"]
+  },
+  {
+    id: "anexos",
+    text: "¿Tienes algún **documento de prueba** que quieras mencionar como anexo? (por ejemplo: historia clínica, derecho de petición, respuesta de la entidad, contrato, etc.) Escríbelos separados por comas, o escribe 'ninguno'.",
+    type: "text"
+  }
+];
+
+let current = 0;
+let answers = {};
+const chat = document.getElementById("chat");
+const optionsRow = document.getElementById("optionsRow");
+const userInput = document.getElementById("userInput");
+const sendBtn = document.getElementById("sendBtn");
+const hintText = document.getElementById("hintText");
+const progressFill = document.getElementById("progressFill");
+const progressLabel = document.getElementById("progressLabel");
+const downloadArea = document.getElementById("downloadArea");
+const docPreview = document.getElementById("docPreview");
+
+function addMsg(text, who){
+  const div = document.createElement("div");
+  div.className = "msg " + who;
+  // simple bold support **text**
+  div.innerHTML = text.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function getVisibleQuestions(){
+  return questions.filter(q => !q.showIf || q.showIf(answers));
+}
+
+function updateProgress(){
+  const visible = getVisibleQuestions();
+  const idx = visible.findIndex(q => q.id === questions[current].id);
+  progressFill.style.width = ((idx) / visible.length * 100) + "%";
+  progressLabel.textContent = `Pregunta ${idx+1} de ${visible.length}`;
+}
+
+function showQuestion(){
+  // skip questions whose showIf is false
+  while(current < questions.length && questions[current].showIf && !questions[current].showIf(answers)){
+    current++;
+  }
+  if(current >= questions.length){
+    finish();
+    return;
+  }
+  const q = questions[current];
+  addMsg(renderTemplate(q.text), "bot");
+  updateProgress();
+  optionsRow.innerHTML = "";
+  userInput.value = "";
+  hintText.textContent = q.hint || "";
+
+  if(q.type === "options"){
+    userInput.style.display = "none";
+    sendBtn.style.display = "none";
+    q.options.forEach(opt => {
+      const btn = document.createElement("button");
+      btn.className = "option-btn";
+      btn.textContent = opt;
+      btn.onclick = () => handleAnswer(opt);
+      optionsRow.appendChild(btn);
+    });
+  } else {
+    userInput.style.display = "block";
+    sendBtn.style.display = "block";
+    userInput.rows = (q.type === "textarea") ? 4 : 1;
+    userInput.focus();
+  }
+}
+
+function renderTemplate(str){
+  return str.replace(/\{\{(.+?)\}\}/g, (_,k) => answers[k.trim()] || "");
+}
+
+function handleAnswer(value){
+  if(!value || !value.trim()){
+    return;
+  }
+  const q = questions[current];
+  answers[q.id] = value.trim();
+  addMsg(value.trim(), "user");
+  current++;
+  setTimeout(showQuestion, 350);
+}
+
+sendBtn.onclick = () => handleAnswer(userInput.value);
+userInput.addEventListener("keydown", (e) => {
+  if(e.key === "Enter" && !e.shiftKey){
+    e.preventDefault();
+    handleAnswer(userInput.value);
+  }
+});
+
+/* ============================================================
+   GENERACIÓN DEL DOCUMENTO
+   ============================================================ */
+
+function hoy(){
+  const d = new Date();
+  const meses = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+  return `${d.getDate()} de ${meses[d.getMonth()]} de ${d.getFullYear()}`;
+}
+
+function buildDocument(){
+  const a = answers;
+  const derecho = (a.derecho_vulnerado === "Otro (escribir)") ? a.derecho_otro : a.derecho_vulnerado;
+
+  let representacion = "";
+  if(a.actua_propio_nombre === "En representación de otra persona"){
+    representacion = `Actúo en calidad de ${a.calidad_representante}, en representación de ${a.nombre_representado}, en defensa de sus derechos fundamentales.\n\n`;
+  }
+
+  let medidas = "";
+  if(a.medidas_provisionales === "Sí"){
+    medidas = `\nMEDIDA PROVISIONAL\n\nSolicito respetuosamente al despacho que, mientras se resuelve la presente acción, ordene de manera urgente y provisional las medidas necesarias para proteger los derechos fundamentales invocados, en atención a la gravedad e inminencia del riesgo descrito en los hechos.\n`;
+  }
+
+  let anexosTexto = "Ninguno.";
+  if(a.anexos && a.anexos.toLowerCase() !== "ninguno"){
+    anexosTexto = a.anexos.split(",").map((x,i)=>`${i+1}. ${x.trim()}`).join("\n");
+  }
+
+  return `ACCIÓN DE TUTELA
+
+Señor(a) Juez ${a.ciudad_residencia ? `(Reparto) de ${a.ciudad_residencia}` : "(Reparto)"}
+E. S. D.
+
+REFERENCIA: Acción de tutela para la protección del derecho fundamental a ${derecho ? derecho.toLowerCase() : "[derecho]"}.
+
+ACCIONANTE: ${a.nombre_completo}, identificado(a) con ${a.tipo_documento ? a.tipo_documento.toLowerCase() : "documento de identidad"} No. ${a.numero_documento}.
+
+ACCIONADO: ${a.entidad_accionada}.
+
+${representacion}Respetado(a) señor(a) Juez,
+
+Con fundamento en el artículo 86 de la Constitución Política de Colombia y el Decreto 2591 de 1991, presento ante su despacho ACCIÓN DE TUTELA en contra de ${a.entidad_accionada}, con el fin de que se protejan mis derechos fundamentales, los cuales considero vulnerados o amenazados, con base en los siguientes:
+
+HECHOS
+
+${a.hechos}
+
+Respecto a la respuesta de la entidad accionada, manifiesto lo siguiente:
+
+${a.respuesta_entidad}
+
+DERECHOS FUNDAMENTALES VULNERADOS
+
+Considero que la conducta de ${a.entidad_accionada} vulnera o amenaza mi derecho fundamental a ${derecho ? derecho.toLowerCase() : "[derecho]"}, consagrado en la Constitución Política de Colombia.
+
+PERJUICIO Y AFECTACIÓN
+
+La situación descrita me afecta de la siguiente manera:
+
+${a.afectacion_personal}
+
+PETICIÓN (PRETENSIÓN)
+
+Con base en lo anterior, solicito respetuosamente al señor(a) Juez:
+
+${a.pretension}
+${medidas}
+PRUEBAS / ANEXOS
+
+${anexosTexto}
+
+NOTIFICACIONES
+
+Al suscrito se le puede notificar en: ${a.direccion_notificacion}.
+
+A la entidad accionada se le puede notificar en su domicilio o sede principal en ${a.ciudad_residencia || "el municipio correspondiente"}.
+
+Atentamente,
+
+________________________________
+${a.nombre_completo}
+${a.tipo_documento ? a.tipo_documento : "Documento de identidad"} No. ${a.numero_documento}
+
+${a.ciudad_residencia || ""}, ${hoy()}.`;
+}
+
+function finish(){
+  addMsg("¡Listo! 🎉 Con la información que me diste he redactado un borrador de tu acción de tutela. Revísalo abajo, descárgalo y, si quieres, llévalo a revisión de un abogado o a un consultorio jurídico antes de presentarlo ante un juzgado.", "bot");
+  optionsRow.innerHTML = "";
+  userInput.style.display = "none";
+  sendBtn.style.display = "none";
+  hintText.textContent = "";
+  progressFill.style.width = "100%";
+  progressLabel.textContent = "¡Tutela generada!";
+
+  const doc = buildDocument();
+  docPreview.textContent = doc;
+  downloadArea.classList.add("show");
+
+  document.getElementById("downloadBtn").onclick = () => {
+    const blob = new Blob([doc], {type: "text/plain;charset=utf-8"});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "accion_de_tutela.txt";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  document.getElementById("restartBtn").onclick = () => {
+    current = 0;
+    answers = {};
+    chat.innerHTML = "";
+    downloadArea.classList.remove("show");
+    userInput.style.display = "block";
+    sendBtn.style.display = "block";
+    intro();
+  };
+}
+
+/* ============================================================
+   INICIO
+   ============================================================ */
+function intro(){
+  addMsg("¡Hola! 👋 Soy tu asistente para crear una **Acción de Tutela**.\n\nLa tutela es un mecanismo rápido y gratuito para proteger tus derechos fundamentales cuando una persona o entidad los está vulnerando o amenazando.\n\nTe haré algunas preguntas sencillas, una por una. Al final tendrás un documento listo para revisar, descargar y presentar.\n\nVamos a comenzar.", "bot");
+  setTimeout(showQuestion, 600);
+}
+
+intro();
+</script>
+</body>
+</html>
